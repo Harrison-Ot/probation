@@ -40,3 +40,9 @@ void createInertiaApp({
 
 // This will set light / dark mode on load...
 initializeTheme();
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    void navigator.serviceWorker.register('/sw.js').catch((error: unknown) => {
+        console.error('Service worker registration failed:', error);
+    });
+}
