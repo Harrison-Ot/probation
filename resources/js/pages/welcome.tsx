@@ -1,5 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowUpRight } from 'lucide-react';
+import InstallApp from '@/components/install-app';
+import AppLogoIcon from '@/components/app-logo-icon';
 import { login } from '@/routes';
 
 export default function Welcome() {
@@ -24,10 +26,7 @@ export default function Welcome() {
             <div className="absolute inset-0 -z-10 bg-linear-to-t from-[#10231c] via-[#10231c]/25 to-transparent" />
 
             <header className="flex items-center gap-3 px-7 py-8 sm:px-12 lg:px-20">
-                <span
-                    className="size-2 rounded-full bg-[#bce59c]"
-                    aria-hidden="true"
-                />
+                <AppLogoIcon className="size-9" />
                 <p className="text-sm font-medium tracking-wide">
                     Probation Tracker
                 </p>
@@ -51,16 +50,19 @@ export default function Welcome() {
                         </p>
                     </div>
 
-                    <Link
-                        href={login()}
-                        className="group inline-flex min-h-14 shrink-0 items-center justify-between gap-16 border-b border-[#fffdf6]/60 py-4 text-base font-medium transition-colors hover:border-[#bce59c] hover:text-[#bce59c] focus-visible:outline-[#bce59c] lg:mb-2"
-                    >
-                        Sign in
-                        <ArrowUpRight
-                            className="size-6 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transform-none"
-                            aria-hidden="true"
-                        />
-                    </Link>
+                    <div className="flex flex-col gap-5">
+                        <Link
+                            href={login()}
+                            className="group inline-flex min-h-14 shrink-0 items-center justify-between gap-16 border-b border-[#fffdf6]/60 py-4 text-base font-medium transition-colors hover:border-[#bce59c] hover:text-[#bce59c] focus-visible:outline-[#bce59c] lg:mb-2"
+                        >
+                            Sign in
+                            <ArrowUpRight
+                                className="size-6 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transform-none"
+                                aria-hidden="true"
+                            />
+                        </Link>
+                        <InstallApp />
+                    </div>
                 </div>
             </div>
         </main>
