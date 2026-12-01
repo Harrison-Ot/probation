@@ -56,7 +56,7 @@ export default function Calendar({
         <>
             <Head title="Calendar" />
             <PageHeader
-                title="Make room for what?s next."
+                title="Make room for what's next."
                 description="Report preparation and court appearances, together. Africa/Nairobi."
             />
             <Panel>
@@ -108,13 +108,13 @@ export default function Calendar({
                         ))}
                     </div>
                 </div>
-                <div className="hidden overflow-x-auto md:block">
-                    <div className="grid min-w-[650px] grid-cols-7 border-t border-l">
+                <div className="min-w-0">
+                    <div className="grid w-full grid-cols-7 border-t border-l">
                         {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(
                             (label) => (
                                 <div
                                     key={label}
-                                    className="border-r border-b p-3 text-xs font-medium text-muted-foreground"
+                                    className="min-w-0 border-r border-b px-0.5 py-3 text-center text-[10px] font-medium text-muted-foreground sm:p-3 sm:text-left sm:text-xs"
                                 >
                                     {label}
                                 </div>
@@ -123,7 +123,7 @@ export default function Calendar({
                         {days.map((day) => (
                             <div
                                 key={day}
-                                className={`min-h-28 border-r border-b p-2 ${day === todayLocal() ? 'bg-primary/10' : ''}`}
+                                className={`min-h-20 min-w-0 border-r border-b p-0.5 sm:min-h-28 sm:p-2 ${day === todayLocal() ? 'bg-primary/10' : ''}`}
                             >
                                 <span
                                     className={`inline-flex size-7 items-center justify-center rounded-full text-xs ${day === todayLocal() ? 'bg-primary text-primary-foreground' : ''}`}
@@ -136,15 +136,20 @@ export default function Calendar({
                                         <Link
                                             key={event.id}
                                             href={show(event.case_id)}
-                                            className={`mt-2 block rounded-md border-l-2 p-2 text-[10px] ${event.type === 'Report due' ? 'border-primary bg-primary/10' : 'border-foreground/40 bg-muted'}`}
+                                            aria-label={`${event.reference}: ${event.type}, ${localDate(event.date)}${event.time ? ', ' + event.time.slice(0, 5) : ''}`}
+                                            title={`${event.reference} / ${event.type}${event.time ? ' / ' + event.time.slice(0, 5) : ''}`}
+                                            className={`mt-1 block min-w-0 rounded-sm border-l-2 px-0.5 py-1 text-[9px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring sm:mt-2 sm:rounded-md sm:p-2 sm:text-[10px] ${event.type === 'Report due' ? 'border-primary bg-primary/10' : 'border-foreground/40 bg-muted'}`}
                                         >
-                                            <span className="block font-semibold">
+                                            <span className="block truncate font-semibold">
                                                 {event.reference}
                                             </span>
-                                            {event.type}
-                                            {event.time
-                                                ? ' / ' + event.time.slice(0, 5)
-                                                : ''}
+                                            <span className="hidden break-words sm:block">
+                                                {event.type}
+                                                {event.time
+                                                    ? ' / ' +
+                                                      event.time.slice(0, 5)
+                                                    : ''}
+                                            </span>
                                         </Link>
                                     ))}
                             </div>
