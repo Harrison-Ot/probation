@@ -53,7 +53,9 @@ Restore creates a new `<application_database>_restore` database, imports with er
 
 Verified local drill on 25 November 2026: `probation_restore`, 2.04 seconds; matching hashes for 6 cases, 6 hearings, 6 report tasks, 30 checklist items, 27 reminder events, 6 audit events and 1 settings record. The snapshot predates the additional archived browser acceptance fixture.
 
-Off-host copying, storage encryption, retention and automated scheduling are pending an approved destination. Do not call the local file an off-host backup. Keep an encrypted copy of the application keys in an access-controlled recovery location independent of the database backup. Institution-defined retention must govern application records and backup deletion; no legal retention period is embedded in code.
+For Dropbox off-host copying, configure `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET` and `DROPBOX_REFRESH_TOKEN`, then run `php artisan tracker:backup --dropbox --no-interaction`. Use an app-folder-scoped Dropbox application with `files.content.write` permission. See the [Contabo Dropbox setup procedure](contabo-deployment.md#dropbox-off-host-backups) for authorization and daily cron configuration. Failed uploads return a nonzero status and preserve the local snapshot; retry with `php artisan tracker:dropbox-upload backups/NAME.enc --no-interaction`. Upload confirmation checks the returned filename and byte count, and does not mark recovery verified. The uploader supports encrypted files up to 150 MB and does not automatically retry failed uploads or delete retained backups. Download a Dropbox copy and run the restore drill to verify recovery.
+
+Production credentials, off-host transfer, monitoring and scheduling still need to be configured and verified on the VPS. Keep an encrypted copy of the application keys in an access-controlled recovery location independent of the database backup. Institution-defined retention must govern application records and backup deletion; no legal retention period is embedded in code.
 
 ## Incident and credential recovery
 
