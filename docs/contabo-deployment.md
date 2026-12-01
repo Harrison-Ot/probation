@@ -233,6 +233,73 @@ php8.4 artisan tracker:restore-drill backups/REPLACE_WITH_ACTUAL_BACKUP.enc --no
 
 Backups are written under private local storage. Transfer them to an approved off-host destination and protect APP_KEY separately. The restore drill creates <database>_restore and refuses to overwrite it. Arrange database creation permissions with your database administrator. See [operations](operations.md) for recovery details.
 
+### Dropbox off-host backups
+
+The application supports Dropbox without an additional Composer package. Uploads contain only the already encrypted `.enc` snapshot, retain the local copy, and return a nonzero exit status on authorization, network or upload failure. An upload is not a restore verification. No automatic deletion or retention policy is enabled. This uploader supports files up to 150 MB; larger backups need an upload-session implementation.
+
+1. In the [Dropbox App Console](https://www.dropbox.com/developers/apps), create a scoped API app with **App folder** access. Give it a unique name, such as `Probation Tracker Backups`. Under Permissions, enable `files.content.write` and submit the change. Under Settings, note the app key and app secret. App folder access confines the integration to its own folder rather than the rest of your Dropbox.
+2. In your browser, open the following URL after replacing `YOUR_APP_KEY`. Authorize the Dropbox account that will hold the backups. Copy the short-lived authorization code shown by Dropbox. No redirect URI is needed for this manual flow.
+
+   ```text
+   https://www.dropbox.com/oauth2/authorize?client_id=YOUR_APP_KEY&response_type=code&token_access_type=offline
+   ```
+
+3. On the VPS, as `tranzend`, exchange the code. These commands prompt for values rather than putting secrets in shell history. Curl prompts for the password: enter the **Dropbox app secret**, not your Dropbox account password. The response contains secrets; do not share it or paste it into chat.
+
+   ```bash
+   read -r -p 'Dropbox app key: ' DROPBOX_KEY
+   read -r -s -p 'Dropbox authorization code: ' DROPBOX_CODE
+   printf '\n'
+   curl --fail-with-body --silent --show-error \
+     --user "$DROPBOX_KEY" \
+     --data-urlencode "code=$DROPBOX_CODE" \
+     --data 'grant_type=authorization_code' \
+     https://api.dropbox.com/oauth2/token
+   unset DROPBOX_KEY DROPBOX_CODE
+   ```
+
+   Save the returned `refresh_token` securely. Do not use the short-lived `access_token` as the refresh token. If the code expires, repeat browser authorization. See [Dropbox offline OAuth](https://dropbox.tech/developers/using-oauth-2-0-with-offline-access).
+
+4. Deploy the code containing the Dropbox commands, then edit the production environment:
+
+   ```bash
+   cd /var/www/probation
+   nano .env
+   ```
+
+   Add the real values privately:
+
+   ```dotenv
+   DROPBOX_APP_KEY="YOUR_DROPBOX_APP_KEY"
+   DROPBOX_APP_SECRET="YOUR_DROPBOX_APP_SECRET"
+   DROPBOX_REFRESH_TOKEN="YOUR_DROPBOX_REFRESH_TOKEN"
+   ```
+
+   Preserve `APP_KEY`. Refresh cached configuration and make the first off-host backup:
+
+   ```bash
+   php8.4 artisan config:cache --no-interaction
+   php8.4 artisan tracker:backup --dropbox --no-interaction
+   ```
+
+5. Require `Dropbox confirmed upload: /tracker-...enc` in the output and confirm the file in Dropbox under **Apps > your Dropbox app name**. If upload fails, the encrypted local copy remains. Retry the exact filename printed by the backup command:
+
+   ```bash
+   php8.4 artisan tracker:dropbox-upload backups/REPLACE_WITH_ACTUAL_BACKUP.enc --no-interaction
+   ```
+
+6. As `tranzend`, run `crontab -e`. Preserve the reminder scheduler and other entries. Replace any earlier daily local-backup entry with this one; do not run both. Confirm `/usr/bin/flock` exists first with `command -v flock`.
+
+   ```cron
+   0 1 * * * cd /var/www/probation && /usr/bin/flock -n storage/app/private/dropbox-backup.lock /usr/bin/php8.4 artisan tracker:backup --dropbox --no-interaction >> /var/www/probation/storage/logs/backup.log 2>&1
+   ```
+
+   This runs at 01:00 in the server's timezone; inspect it with `timedatectl`. The lock prevents overlapping runs from this cron entry. Monitor failures in `storage/logs/backup.log` using your server monitoring and rotate that log. Uploads are not automatically retried or independently alerted by this integration.
+
+7. Download a snapshot from Dropbox, place it back under `storage/app/private/backups/`, and run `tracker:restore-drill backups/ACTUAL_FILENAME.enc --no-interaction` to verify the off-host copy. The existing drill creates `probation_restore`; arrange its permissions and removal/renaming before subsequent drills as described above. Dashboard verification becomes stale after two days, regardless of successful uploads.
+
+Keep the application key in a separate encrypted recovery location. Track local disk usage and Dropbox quota; apply your institution's retention policy to both copies. The integration never uploads `.env` or `APP_KEY` and does not back up other application files.
+
 For later deployments, record the previous commit and run as tranzend. Stop on any failure and retain maintenance mode until repaired:
 
 ```bash
