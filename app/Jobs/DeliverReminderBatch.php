@@ -70,7 +70,7 @@ class DeliverReminderBatch implements ShouldBeUnique, ShouldQueue
                 return null;
             }
             try {
-                Notification::sendNow($owner, new DeadlineDigest);
+                Notification::sendNow($owner, new DeadlineDigest($email->load('caseRecord')));
                 foreach ($email as $event) {
                     $this->recordAttempt($event, 'delivered');
                     $event->update(['status' => 'Sent', 'sent_at' => now(), 'failure_category' => null]);

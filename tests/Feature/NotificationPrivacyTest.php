@@ -7,15 +7,17 @@ use App\Models\User;
 use App\Notifications\DeadlineDigest;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('email preview is generic and contains an authenticated workspace link', function () {
+test('email reminder identifies its case and court and contains an authenticated workspace link', function () {
     $owner = User::factory()->make();
-    $message = (new DeadlineDigest)->toMail($owner);
-    expect($message->subject)->toBe('Your private workspace needs attention');
+    $case = CaseRecord::factory()->make(['reference' => 'CASE-123', 'court_label' => 'Central Court']);
+    $event = ReminderEvent::factory()->make(['subject_type' => 'report', 'target_date' => '2026-12-30']);
+    $event->setRelation('caseRecord', $case);
+    $message = (new DeadlineDigest(collect([$event])))->toMail($owner);
+    expect($message->subject)->toBe('Your case reminder');
     expect($message->actionUrl)->toBe(route('dashboard'));
-    expect(implode(' ', $message->introLines))->not->toContain('DEMO-', 'offence', 'Example Court');
+    expect(implode(' ', $message->introLines))->toContain('CASE-123', 'Central Court', 'Report due');
     $this->get($message->actionUrl)->assertRedirect(route('login'));
 });
-
 test('acknowledgement and snooze leave overdue work visible and are owner scoped', function () {
     $owner = User::factory()->withMfa()->create();
     $case = CaseRecord::factory()->create(['owner_id' => $owner->id]);
